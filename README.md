@@ -1,5 +1,17 @@
 # ai-qa-agents-demo
 
+[![PR checks](https://github.com/abhidoteth/ai-qa-agents-demo/actions/workflows/pr-checks.yml/badge.svg)](https://github.com/abhidoteth/ai-qa-agents-demo/actions/workflows/pr-checks.yml)
+[![Nightly](https://github.com/abhidoteth/ai-qa-agents-demo/actions/workflows/nightly.yml/badge.svg)](https://github.com/abhidoteth/ai-qa-agents-demo/actions/workflows/nightly.yml)
+![Playwright](https://img.shields.io/badge/Playwright-API-2EAD33)
+![RBAC](https://img.shields.io/badge/tested-roles%20%26%20permissions-6f42c1)
+
+| | |
+|---|---|
+| **Tests** | 25 Playwright API tests, 12 of them generated from a role x action permission matrix |
+| **Roles** | Owner, Admin, Member, Guest |
+| **Planted bugs** | 2, both caught; the nightly run proves it |
+| **CI** | PRs run only the affected tests; nightly runs everything |
+
 A small, self-contained example of how I test role-based permissions in an API, and how AI agents fit into that work. `app/` is a tiny in-memory "workspace" API with four roles (Owner, Admin, Member, Guest), docs, sharing and member management. `tests/` holds 25 Playwright API tests built around a role x action permission matrix, plus negative cases (401, 403, 400, 404). `scripts/affected-tags.js` works out which tests a change needs, two GitHub workflows run them on every pull request and every night, and `.claude/agents/` has three Claude Code sub-agents that draft tests, run targeted checks and write bug reports, with a human reviewing every step. All data is fake: no real users, no credentials, no outside services.
 
 ## Architecture
