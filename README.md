@@ -46,6 +46,14 @@ scripts/             affected-tags.js: changed files -> test tags
 
 All data is fake: no real users, no credentials, no outside services.
 
+## Why I chose this
+
+- **API tests, not UI tests.** Permission rules are enforced by the API, and API tests are fast and stable.
+- **A role x action matrix as the spec.** A missing role or action is easy to spot in a table, and one new row adds four tests.
+- **Check the effect, not only the status code.** Planted bug 2 answers 204 "done" but the guest keeps access. Only a follow-up read catches it.
+- **Run only the affected tests on a pull request.** Feedback comes while the change is still fresh. When the script is unsure, it runs everything.
+- **AI agents only draft.** They raise false alarms and can write assertions that match the bug. So expected values come from the matrix, and a person re-runs every failure before a bug is filed.
+
 ## Architecture
 
 ```text
@@ -151,12 +159,3 @@ With no file arguments (as in CI) it reads `git diff --name-only origin/main...H
 3. **A person reviews.** Every new test is read before it's merged (do the expected values come from the spec, or from whatever the app does today?), and every failure is re-run by hand before a bug is filed.
 
 To use them, open this folder in Claude Code and ask, for example, "Use the pr-checker agent on this branch."
-
-## Why it's built this way
-
-The repo follows the way I test role-based access at work, rebuilt here with a made-up app and fake data. A few lessons shaped it:
-
-- Targeted runs give feedback while a change is still fresh.
-- Writing the role matrix down first makes gaps easy to spot.
-- Fixed waits make checks flaky. Wait for a real condition instead.
-- AI agents raise false alarms, and they sometimes write assertions that match what the app does, bug included. So expected values come from the spec, and a person re-checks every failure.
