@@ -2,17 +2,49 @@
 
 [![PR checks](https://github.com/abhidoteth/ai-qa-agents-demo/actions/workflows/pr-checks.yml/badge.svg)](https://github.com/abhidoteth/ai-qa-agents-demo/actions/workflows/pr-checks.yml)
 [![Nightly](https://github.com/abhidoteth/ai-qa-agents-demo/actions/workflows/nightly.yml/badge.svg)](https://github.com/abhidoteth/ai-qa-agents-demo/actions/workflows/nightly.yml)
-![Playwright](https://img.shields.io/badge/Playwright-API-2EAD33)
-![RBAC](https://img.shields.io/badge/tested-roles%20%26%20permissions-6f42c1)
 
-| | |
-|---|---|
-| **Tests** | 25 Playwright API tests, 12 of them generated from a role x action permission matrix |
-| **Roles** | Owner, Admin, Member, Guest |
-| **Planted bugs** | 2, both caught; the nightly run proves it |
-| **CI** | PRs run only the affected tests; nightly runs everything |
+Playwright API tests for role-based permissions (RBAC) on a small demo API, with pull-request checks that run only the tests a change affects.
 
-A small, self-contained example of how I test role-based permissions in an API, and how AI agents fit into that work. `app/` is a tiny in-memory "workspace" API with four roles (Owner, Admin, Member, Guest), docs, sharing and member management. `tests/` holds 25 Playwright API tests built around a role x action permission matrix, plus negative cases (401, 403, 400, 404). `scripts/affected-tags.js` works out which tests a change needs, two GitHub workflows run them on every pull request and every night, and `.claude/agents/` has three Claude Code sub-agents that draft tests, run targeted checks and write bug reports, with a human reviewing every step. All data is fake: no real users, no credentials, no outside services.
+**What it shows**
+
+- Tests built from a role x action permission matrix: 4 roles, 25 API tests, 12 of them generated from the matrix
+- Negative cases (400, 401, 403, 404), and checks of the effect, not only the status code
+- 2 planted bugs (`BUGGY=1`). Both are caught, and a nightly CI run checks that they still are.
+- CI that maps changed files to test tags, so a pull request runs only the tests it needs
+- Three small AI agent prompts (`.claude/agents/`) that draft tests, run targeted checks and draft bug reports. A person reviews their output.
+
+**Stack:** JavaScript, Node 20+, Playwright Test (API only, no browser), Express, GitHub Actions
+
+## Quick start
+
+```bash
+npm ci
+npm test                    # Playwright starts the app on port 3100 by itself
+npx playwright show-report  # HTML report with the steps of each test
+```
+
+Sample output:
+
+```text
+  ✓  22 tests/sharing.spec.js › Guest can read a doc shared with them, but cannot edit it @sharing
+  ✓  24 tests/sharing.spec.js › removing a guest really takes their access away @sharing
+  ...
+  25 passed (1.6s)
+```
+
+With `BUGGY=1`, exactly the 2 planted-bug tests fail and the other 23 pass.
+
+## Folder map
+
+```text
+app/                 tiny Express API with in-memory data (auth, docs, sharing, members)
+tests/               Playwright API tests + fixtures.js (loginAs, newDoc, cleanup)
+scripts/             affected-tags.js: changed files -> test tags
+.github/workflows/   pr-checks.yml (affected tests per PR), nightly.yml (full suite + BUGGY=1 run)
+.claude/agents/      qa-tester, pr-checker, bug-writer prompts
+```
+
+All data is fake: no real users, no credentials, no outside services.
 
 ## Architecture
 
@@ -41,15 +73,7 @@ A small, self-contained example of how I test role-based permissions in an API, 
        .github/workflows/nightly.yml     every night: full suite, plus a BUGGY=1 run that must fail
 ```
 
-## Run it locally
-
-Needs Node 20 or newer.
-
-```bash
-npm install
-npm test                    # full suite: Playwright starts a fresh app on port 3100 by itself
-npx playwright show-report  # the HTML report, with the steps of each test
-```
+## More ways to run it
 
 With the planted bugs switched on (2 tests should fail):
 
@@ -119,23 +143,20 @@ With no file arguments (as in CI) it reads `git diff --name-only origin/main...H
 
 ## How the AI agents fit in
 
-1. **Human plans.** I decide the roles, the actions and the expected result of each pair. That's the matrix above, and it's the spec.
+1. **A person plans.** The roles, the actions and the expected result of each pair are decided up front. That's the matrix above, and it's the spec.
 2. **Agents draft and run** (`.claude/agents/`):
    - `qa-tester` turns one ticket's expected results into a spec, runs it and returns Pass/Fail with evidence.
    - `pr-checker` maps a PR's changed files to tags and runs only those tests.
    - `bug-writer` turns a confirmed failure into a draft bug report: steps, expected, actual, evidence.
-3. **Human reviews.** I read every new test before it's merged (do the expected values come from the spec, or from whatever the app does today?), and I re-check every failure myself before a bug is filed.
+3. **A person reviews.** Every new test is read before it's merged (do the expected values come from the spec, or from whatever the app does today?), and every failure is re-run by hand before a bug is filed.
 
 To use them, open this folder in Claude Code and ask, for example, "Use the pr-checker agent on this branch."
 
-Built with Claude Code as a pair; I designed the role matrix and review every test.
+## Why it's built this way
 
-## Case study: how I set up AI-agent QA for a SaaS team
+The repo follows the way I test role-based access at work, rebuilt here with a made-up app and fake data. A few lessons shaped it:
 
-**The problem.** Every release needed the same manual re-tests: sign in as each role, walk through the permission rules, re-check old bugs. It was slow, and releases waited on it.
-
-**The setup.** I moved the repeatable checks into API tests and gave AI agents small jobs with clear inputs and outputs. One checks each PR by running only the tests for the areas it touches. One turns a ticket's expected results into a test and runs it. One turns a failure into a draft bug with the exact requests and responses. A human stays at both ends: I decide what gets tested, and I review every test and every failure.
-
-**What worked.** Targeted runs gave feedback while a change was still fresh. Writing the role matrix down first made gaps easy to spot. Bug drafts with the exact requests and responses were quicker to triage than "it's broken".
-
-**What didn't.** Early checks used fixed waits and were flaky, until they waited for real conditions instead. The agents also raised false alarms: failures that were really test mistakes or environment problems. And they sometimes wrote assertions that matched what the app did, bug included. So a human re-runs every failure and checks every expected value against the spec before anything is filed.
+- Targeted runs give feedback while a change is still fresh.
+- Writing the role matrix down first makes gaps easy to spot.
+- Fixed waits make checks flaky. Wait for a real condition instead.
+- AI agents raise false alarms, and they sometimes write assertions that match what the app does, bug included. So expected values come from the spec, and a person re-checks every failure.
