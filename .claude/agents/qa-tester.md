@@ -13,7 +13,7 @@ A ticket with an **Expected** list. No Expected list? Stop and ask for one. Don'
 1. Turn each Expected point into one check: role, request, expected status, expected effect.
 2. Search before writing: `grep -rn "<keyword>" tests/`. Extend an existing test instead of adding a near-copy.
 3. Put the checks in the matching area spec (`tests/<area>.spec.js`), tagged `@auth`, `@docs`, `@sharing` or `@members`.
-   - Import `test` and `expect` from `./fixtures`. Use `loginAs`, `newDoc` and `cleanup`, so every doc or member you create is removed again.
+   - Import `test` and `expect` from `./fixtures`. Use `loginAs`, `newDoc`, `newMember` and `cleanup`, so every doc or member you create is removed again.
    - Take expected values from the ticket and the README permission matrix, never from what the app returns today.
    - Check the effect, not only the status code (after a delete, a GET must return 404).
 4. Run only that spec: `npx playwright test tests/<area>.spec.js`.

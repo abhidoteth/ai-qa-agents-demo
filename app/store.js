@@ -1,14 +1,5 @@
 // In-memory data. Every app start begins from the same seed, so test runs never depend on each other.
-
-// One user per role, plus a second Member so "someone else's doc" can be tested.
-// Fake example.com addresses. The demo logs in by email only, so there are no credentials to leak.
-const users = [
-  { id: 'u1', email: 'owner@example.com', role: 'Owner' },
-  { id: 'u2', email: 'admin@example.com', role: 'Admin' },
-  { id: 'u3', email: 'member@example.com', role: 'Member' },
-  { id: 'u4', email: 'member2@example.com', role: 'Member' },
-  { id: 'u5', email: 'guest@example.com', role: 'Guest' },
-];
+const users = Object.values(require('./seed-users'));
 
 const docs = [
   { id: 'doc1', title: 'Welcome to the demo workspace', content: 'Seed data.', ownerId: 'u1', sharedWith: [] },

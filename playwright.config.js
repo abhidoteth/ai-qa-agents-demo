@@ -10,7 +10,11 @@ module.exports = defineConfig({
   fullyParallel: true, // every test makes and cleans up its own data, so order doesn't matter
   forbidOnly: !!process.env.CI, // a forgotten test.only must not quietly skip the rest in CI
   retries: 0, // no timing waits in these tests, so a flaky one is a bug to look at, not to retry away
-  reporter: [['list'], ['html', { open: 'never' }]],
+  reporter: [
+    ['list'],
+    ['html', { open: 'never' }],
+    ['json', { outputFile: 'test-results/results.json' }], // read by scripts/check-planted-bugs.js
+  ],
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
   },

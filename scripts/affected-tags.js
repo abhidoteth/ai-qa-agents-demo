@@ -4,7 +4,8 @@
 //   node scripts/affected-tags.js app/routes/docs.js   -> @docs|@sharing
 //   node scripts/affected-tags.js                      -> reads `git diff` instead (what CI does)
 //   node scripts/affected-tags.js --run [files...]     -> also runs Playwright with that pattern
-//                                                         (other --options go to Playwright as-is)
+//                                                         (other options go to Playwright as-is;
+//                                                         write them as --name=value)
 //
 // When unsure (a shared or unmapped file, or git fails) it picks the full suite:
 // running a few extra tests is cheaper than missing a regression.
@@ -54,7 +55,8 @@ function grepFor(files) {
 
 const args = process.argv.slice(2);
 const shouldRun = args.includes('--run');
-// Arguments starting with "--" are options (e.g. --reporter=dot), everything else is a file path.
+// Arguments starting with "--" are options, everything else is a file path. So it has to be --workers=1:
+// in "--workers 1" the 1 would be taken for a changed file.
 const playwrightOptions = args.filter((arg) => arg.startsWith('--') && arg !== '--run');
 const files = args.filter((arg) => !arg.startsWith('--'));
 

@@ -4,14 +4,8 @@ const base = require('@playwright/test');
 
 const { expect } = base;
 
-// The seeded users from app/store.js. Fake addresses: the demo app logs in by email only.
-const USERS = {
-  Owner: { id: 'u1', email: 'owner@example.com' },
-  Admin: { id: 'u2', email: 'admin@example.com' },
-  Member: { id: 'u3', email: 'member@example.com' },
-  OtherMember: { id: 'u4', email: 'member2@example.com' },
-  Guest: { id: 'u5', email: 'guest@example.com' },
-};
+// The users the app starts with: USERS.Owner, USERS.Admin, USERS.Member, USERS.OtherMember and USERS.Guest.
+const USERS = require('../app/seed-users');
 
 // Unique values keep tests apart while they run in parallel against one app.
 const uniqueEmail = () => `qa-${crypto.randomUUID().slice(0, 8)}@example.com`;
@@ -47,8 +41,8 @@ const test = base.test.extend({
     const owner = await loginAs('Owner');
     for (const path of paths) {
       const res = await owner.delete(path);
-      // 404 is fine: the test may have deleted it already.
-      expect([204, 404], `clean up ${path}`).toContain(res.status());
+      // 404 is fine: the test may have deleted it already. Soft, so one failed delete doesn't stop the others.
+      expect.soft([204, 404], `clean up ${path}`).toContain(res.status());
     }
   },
 
@@ -68,6 +62,18 @@ const test = base.test.extend({
         expect(shared.status(), 'share the doc with the Guest').toBe(200);
       }
       return doc;
+    });
+  },
+
+  // newMember() adds a fresh Member to the workspace and registers them for cleanup.
+  newMember: async ({ loginAs, cleanup }, use) => {
+    await use(async () => {
+      const owner = await loginAs('Owner');
+      const res = await owner.post('/api/members', { data: { email: uniqueEmail(), role: 'Member' } });
+      expect(res.status(), 'the Owner adds a member').toBe(201);
+      const member = await res.json();
+      cleanup.member(member.id);
+      return member;
     });
   },
 });
