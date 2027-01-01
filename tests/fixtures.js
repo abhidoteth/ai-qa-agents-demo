@@ -4,14 +4,8 @@ const base = require('@playwright/test');
 
 const { expect } = base;
 
-// The seeded users from app/store.js. Fake addresses: the demo app logs in by email only.
-const USERS = {
-  Owner: { id: 'u1', email: 'owner@example.com' },
-  Admin: { id: 'u2', email: 'admin@example.com' },
-  Member: { id: 'u3', email: 'member@example.com' },
-  OtherMember: { id: 'u4', email: 'member2@example.com' },
-  Guest: { id: 'u5', email: 'guest@example.com' },
-};
+// The users the app starts with: USERS.Owner, USERS.Admin, USERS.Member, USERS.OtherMember and USERS.Guest.
+const USERS = require('../app/seed-users');
 
 // Unique values keep tests apart while they run in parallel against one app.
 const uniqueEmail = () => `qa-${crypto.randomUUID().slice(0, 8)}@example.com`;
