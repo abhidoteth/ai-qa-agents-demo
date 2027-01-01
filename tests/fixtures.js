@@ -70,6 +70,18 @@ const test = base.test.extend({
       return doc;
     });
   },
+
+  // newMember() adds a fresh Member to the workspace and registers them for cleanup.
+  newMember: async ({ loginAs, cleanup }, use) => {
+    await use(async () => {
+      const owner = await loginAs('Owner');
+      const res = await owner.post('/api/members', { data: { email: uniqueEmail(), role: 'Member' } });
+      expect(res.status(), 'the Owner adds a member').toBe(201);
+      const member = await res.json();
+      cleanup.member(member.id);
+      return member;
+    });
+  },
 });
 
 module.exports = { test, expect, USERS, uniqueEmail };

@@ -16,6 +16,10 @@ const MUST_FAIL = [
   // Bug 1: a Member can delete another member's doc.
   "Member cannot delete another member's doc (403)",
   // Bug 2: removing a guest's access answers 204, but the guest can still open the doc.
+  // Three roles may remove a guest, so the matrix catches it three times.
+  "Owner can remove a guest's access (204)",
+  "Admin can remove a guest's access (204)",
+  "Member can remove a guest's access (204)",
   'removing a guest really takes their access away',
 ];
 

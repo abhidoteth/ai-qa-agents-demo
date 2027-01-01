@@ -7,7 +7,7 @@ Playwright API tests for role-based permissions (RBAC) on a small demo API, with
 
 **What it shows**
 
-- Tests built from a role x action permission matrix: 4 roles, 25 API tests, 12 of them generated from the matrix
+- Tests built from a role x action permission matrix: 4 roles x 9 actions. 48 API tests, 35 of them generated from the matrix
 - Negative cases (400, 401, 403, 404), and checks of the effect, not only the status code
 - 2 planted bugs (`BUGGY=1`). Both are caught, and a nightly CI run checks that they still are.
 - CI that maps changed files to test tags, so a pull request runs only the tests it needs
@@ -26,19 +26,19 @@ npx playwright show-report  # HTML report with the steps of each test
 Sample output:
 
 ```text
-  ✓  22 tests/sharing.spec.js › Guest can read a doc shared with them, but cannot edit it @sharing
-  ✓  24 tests/sharing.spec.js › removing a guest really takes their access away @sharing
+  ✓  45 tests/sharing.spec.js › Guest can read a doc shared with them, but cannot edit it @sharing
+  ✓  47 tests/sharing.spec.js › removing a guest really takes their access away @sharing
   ...
-  25 passed (1.6s)
+  48 passed (4.3s)
 ```
 
-With `BUGGY=1`, exactly the 2 planted-bug tests fail and the other 23 pass.
+With `BUGGY=1`, exactly the 5 tests listed under "Planted bugs" fail and the other 43 pass.
 
 ## Folder map
 
 ```text
 app/                 tiny Express API with in-memory data (auth, docs, sharing, members)
-tests/               Playwright API tests + fixtures.js (loginAs, newDoc, cleanup)
+tests/               Playwright API tests + fixtures.js (loginAs, newDoc, newMember, cleanup)
 scripts/             affected-tags.js: changed files -> test tags
                      check-planted-bugs.js: do the tests still catch both planted bugs?
 .github/workflows/   pr-checks.yml (affected tests per PR), nightly.yml (full suite + planted-bug check)
@@ -68,7 +68,7 @@ All data is fake: no real users, no credentials, no outside services.
                                 |  npx playwright test --grep "<tags>"
                                 v
   tests/*.spec.js        Playwright Test, API only, no browser
-                         fixtures.js: loginAs, newDoc, cleanup
+                         fixtures.js: loginAs, newDoc, newMember, cleanup
                                 |  HTTP + "Authorization: Bearer <token>"
                                 v
   app/                   Express API, in-memory data
@@ -90,7 +90,7 @@ Check that the tests still catch both planted bugs (see "Planted bugs" below):
 npm run test:planted
 ```
 
-Or switch the bugs on and look at the 2 failing tests yourself:
+Or switch the bugs on and look at the 5 failing tests yourself:
 
 ```bash
 BUGGY=1 npm test                                  # macOS, Linux, Git Bash
@@ -101,7 +101,7 @@ Only the tests a change needs:
 
 ```bash
 node scripts/affected-tags.js app/routes/members.js   # prints @members
-npm run test:affected -- app/routes/members.js        # runs those 7 tests
+npm run test:affected -- app/routes/members.js        # runs those 11 tests
 ```
 
 To try the API by hand: `npm start` (port 3000), then `POST /api/login` with `{"email": "member@example.com"}`, and send the token you get back as `Authorization: Bearer <token>`. Seeded users: `owner@`, `admin@`, `member@`, `member2@` and `guest@example.com`.
@@ -110,17 +110,19 @@ To try the API by hand: `npm start` (port 3000), then `POST /api/login` with `{"
 
 | Action | Owner | Admin | Member | Guest |
 |---|---|---|---|---|
-| See docs | all | all | all | only docs shared with them |
+| See a doc that was not shared with them | yes | yes | yes | no (404) |
 | Create a doc | yes | yes | yes | no (403) |
-| Edit a doc | yes | yes | yes | no (403) |
+| Edit another member's doc | yes | yes | yes | no (403) |
 | Delete their own doc | yes | yes | yes | - |
 | Delete another member's doc | yes | yes | no (403) | no (403) |
-| Share a doc with a guest, or remove access | yes | yes | yes | no (403) |
-| Add or remove members | yes | yes | no (403) | no (403) |
+| Share a doc with a guest | yes | yes | yes | no (403) |
+| Remove a guest's access | yes | yes | yes | no (403) |
+| Add a workspace member | yes | yes | no (403) | no (403) |
+| Remove a workspace member | yes | yes | no (403) | no (403) |
 
-Also: nobody can remove the Owner (403). A doc a guest can't see answers 404, not 403, so guests can't probe which docs exist. A missing or unknown token gets 401.
+Also: guests can read the docs that were shared with them. Nobody can remove the Owner (403). A doc a guest can't see answers 404, not 403, so guests can't probe which docs exist. A missing or unknown token gets 401.
 
-`tests/permission-matrix.spec.js` turns three of these rows into data: one test per role per row, 12 in total. Adding a row to that table adds four tests.
+`tests/permission-matrix.spec.js` has the same 9 rows as data and makes one test per role per row. Every cell of the table is tested: 9 rows x 4 roles, minus the one empty cell (guests can't create docs, so they never have one of their own) = 35 tests. A new row adds four more.
 
 Each of these tests checks two things: the status code, and whether the action really happened (read back from the API afterwards). So "403, but the doc is deleted anyway" fails, and so does "201, but never saved".
 
@@ -128,7 +130,7 @@ Each of these tests checks two things: the status code, and whether the action r
 
 | Spec | Tag | Tests | What it covers |
 |---|---|---|---|
-| permission-matrix.spec.js | @docs, @members | 12 | create a doc, delete another member's doc, add a member: each for all 4 roles |
+| permission-matrix.spec.js | @docs, @sharing, @members | 35 | every cell of the permission matrix: the status code and the effect |
 | auth.spec.js | @auth | 3 | login for every role, bad login (400, 401), missing or bad token (401) |
 | docs.spec.js | @docs | 3 | create-read-edit-delete flow, bad input (400), unknown id (404) |
 | sharing.spec.js | @sharing | 4 | guest read-only access, hidden docs (404), removing access, who can share |
@@ -141,7 +143,7 @@ Each test creates its own data and deletes it afterwards, even when it fails (th
 | # | Bug | Where | Caught by |
 |---|---|---|---|
 | 1 | A Member can delete another member's doc | `app/routes/docs.js` | "Member cannot delete another member's doc (403)" |
-| 2 | Removing a guest's access answers 204, but the guest can still open the doc | `app/routes/sharing.js` | "removing a guest really takes their access away" |
+| 2 | Removing a guest's access answers 204, but the guest can still open the doc | `app/routes/sharing.js` | "removing a guest really takes their access away", and in the matrix "Owner can remove a guest's access (204)", the same for Admin and for Member |
 
 Bug 2 is the kind a status-code-only test misses: the API says "done", so the test has to check the effect too.
 
