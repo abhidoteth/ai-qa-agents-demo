@@ -8,7 +8,7 @@ Playwright API tests for role-based permissions (RBAC) on a small demo API, with
 **What it shows**
 
 - Tests built from a role x action permission matrix: 4 roles x 9 actions. 48 API tests, 35 of them generated from the matrix
-- Negative cases (400, 401, 403, 404), and checks of the effect, not only the status code
+- Negative cases (400, 401, 403, 404, 409), and checks of the effect, not only the status code
 - 2 planted bugs (`BUGGY=1`). Both are caught, and a nightly CI run checks that they still are.
 - CI that maps changed files to test tags, so a pull request runs only the tests it needs
 - Three small AI agent prompts (`.claude/agents/`) that draft tests, run targeted checks and draft bug reports. A person reviews their output.

@@ -63,6 +63,5 @@ if (problems.length > 0) {
   console.error(`\nPlanted-bug check FAILED:\n  - ${problems.join('\n  - ')}`);
   process.exit(1);
 }
-console.log(
-  `\nPlanted-bug check passed: ${MUST_FAIL.length} tests failed as they should, the other ${tests.length - MUST_FAIL.length} passed.`
-);
+const others = tests.length - MUST_FAIL.length;
+console.log(`\nPlanted-bug check passed: ${MUST_FAIL.length} tests failed as they should, the other ${others} passed.`);

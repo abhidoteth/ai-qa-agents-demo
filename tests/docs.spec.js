@@ -32,22 +32,31 @@ test.describe('docs', { tag: '@docs' }, () => {
     });
   });
 
-  test('bad input returns 400 with a reason', async ({ loginAs, newDoc }) => {
+  test('bad input returns 400 with a reason', async ({ loginAs, newDoc, cleanup }) => {
     const member = await loginAs('Member');
     const doc = await newDoc('Member');
-    const badRequests = {
-      'create without a title': () => member.post('/api/docs', { data: { content: 'no title' } }),
-      'create with a blank title': () => member.post('/api/docs', { data: { title: '   ' } }),
-      'create with content that is not text': () => member.post('/api/docs', { data: { title: 'Notes', content: 42 } }),
-      'edit to a blank title': () => member.patch(`/api/docs/${doc.id}`, { data: { title: '' } }),
-      'malformed JSON': () =>
-        member.post('/api/docs', { headers: { 'Content-Type': 'application/json' }, data: '{"title": ' }),
-    };
-    for (const [name, send] of Object.entries(badRequests)) {
+    const create = (data) => member.post('/api/docs', { data });
+    const edit = (data) => member.patch(`/api/docs/${doc.id}`, { data });
+    // A Buffer is sent exactly as it is. Playwright would turn a plain string into valid JSON first.
+    const sendBrokenJson = () =>
+      member.post('/api/docs', { headers: { 'Content-Type': 'application/json' }, data: Buffer.from('{"title": ') });
+
+    // reason: the error must name the real problem, so a 400 for some other cause doesn't count.
+    const cases = [
+      { name: 'create without a title', send: () => create({ content: 'no title' }), reason: /title/ },
+      { name: 'create with a blank title', send: () => create({ title: '   ' }), reason: /title/ },
+      { name: 'create with numeric content', send: () => create({ title: 'Notes', content: 42 }), reason: /content/ },
+      { name: 'edit to a blank title', send: () => edit({ title: '' }), reason: /title/ },
+      { name: 'malformed JSON', send: sendBrokenJson, reason: /end of JSON/ },
+    ];
+    for (const { name, send, reason } of cases) {
       await test.step(name, async () => {
         const res = await send();
-        expect(res.status()).toBe(400);
-        expect(await res.json()).toHaveProperty('error');
+        const body = await res.json();
+        if (res.status() === 201) cleanup.doc(body.id); // accepted by mistake: don't leave the doc behind
+        // Soft checks note a failure and go on, so one bad case doesn't hide the others.
+        expect.soft(res.status()).toBe(400);
+        expect.soft(body.error).toMatch(reason);
       });
     }
   });
@@ -55,8 +64,9 @@ test.describe('docs', { tag: '@docs' }, () => {
   test('an unknown doc id returns 404', async ({ loginAs }) => {
     // As the Owner, who can see every doc, so 404 here can only mean "does not exist".
     const owner = await loginAs('Owner');
-    expect((await owner.get('/api/docs/no-such-doc')).status()).toBe(404);
-    expect((await owner.patch('/api/docs/no-such-doc', { data: { title: 'New title' } })).status()).toBe(404);
-    expect((await owner.delete('/api/docs/no-such-doc')).status()).toBe(404);
+    const path = '/api/docs/no-such-doc';
+    expect.soft((await owner.get(path)).status(), 'read').toBe(404);
+    expect.soft((await owner.patch(path, { data: { title: 'New title' } })).status(), 'edit').toBe(404);
+    expect.soft((await owner.delete(path)).status(), 'delete').toBe(404);
   });
 });

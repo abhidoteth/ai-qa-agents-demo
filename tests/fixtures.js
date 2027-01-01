@@ -47,8 +47,8 @@ const test = base.test.extend({
     const owner = await loginAs('Owner');
     for (const path of paths) {
       const res = await owner.delete(path);
-      // 404 is fine: the test may have deleted it already.
-      expect([204, 404], `clean up ${path}`).toContain(res.status());
+      // 404 is fine: the test may have deleted it already. Soft, so one failed delete doesn't stop the others.
+      expect.soft([204, 404], `clean up ${path}`).toContain(res.status());
     }
   },
 

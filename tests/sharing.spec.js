@@ -50,13 +50,13 @@ test.describe('sharing with guests', { tag: '@sharing' }, () => {
     await test.step('Guest cannot share a doc (403)', async () => {
       const guest = await loginAs('Guest');
       const res = await guest.post(`/api/docs/${doc.id}/share`, { data: { userId: USERS.Guest.id } });
-      expect(res.status()).toBe(403);
+      expect.soft(res.status()).toBe(403);
     });
 
     await test.step('sharing with a Member is rejected (400)', async () => {
       const member = await loginAs('Member');
       const res = await member.post(`/api/docs/${doc.id}/share`, { data: { userId: USERS.OtherMember.id } });
-      expect(res.status()).toBe(400);
+      expect.soft(res.status()).toBe(400);
     });
   });
 });
