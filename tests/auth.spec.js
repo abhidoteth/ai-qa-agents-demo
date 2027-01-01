@@ -4,8 +4,8 @@ test.describe('login and tokens', { tag: '@auth' }, () => {
   test('login returns a bearer token and the right user for every role', async ({ request }) => {
     for (const role of ['Owner', 'Admin', 'Member', 'Guest']) {
       await test.step(role, async () => {
-        // Soft checks note a failure and go on, so a problem with one role doesn't hide the others.
         const res = await request.post('/api/login', { data: { email: USERS[role].email } });
+        // Soft checks note a failure and go on, so a problem with one role doesn't hide the others.
         expect.soft(res.status()).toBe(200);
         const body = await res.json();
         expect.soft(typeof body.token).toBe('string');
@@ -13,6 +13,12 @@ test.describe('login and tokens', { tag: '@auth' }, () => {
         expect.soft(body.user).toEqual({ id: USERS[role].id, email: USERS[role].email, role });
       });
     }
+  });
+
+  test('login ignores capitals and spaces around the email', async ({ request }) => {
+    const res = await request.post('/api/login', { data: { email: ' Member@Example.COM ' } });
+    expect(res.status()).toBe(200);
+    expect((await res.json()).user.id).toBe(USERS.Member.id);
   });
 
   test('login rejects a missing email (400) and an unknown one (401)', async ({ request }) => {

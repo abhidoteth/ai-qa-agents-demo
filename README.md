@@ -7,7 +7,7 @@ Playwright API tests for role-based permissions (RBAC) on a small demo API, with
 
 **What it shows**
 
-- Tests built from a role x action permission matrix: 4 roles x 9 actions. 48 API tests, 35 of them generated from the matrix
+- Tests built from a role x action permission matrix: 4 roles x 9 actions. 50 API tests, 35 of them generated from the matrix
 - Negative cases (400, 401, 403, 404, 409), and checks of the effect, not only the status code
 - 2 planted bugs (`BUGGY=1`). Both are caught, and a nightly CI run checks that they still are.
 - CI that maps changed files to test tags, so a pull request runs only the tests it needs
@@ -26,13 +26,13 @@ npx playwright show-report  # HTML report with the steps of each test
 Sample output:
 
 ```text
-  ✓  45 tests/sharing.spec.js › Guest can read a doc shared with them, but cannot edit it @sharing
-  ✓  47 tests/sharing.spec.js › removing a guest really takes their access away @sharing
+  ✓  46 tests/sharing.spec.js › Guest can read a doc shared with them, but cannot edit it @sharing
+  ✓  49 tests/sharing.spec.js › removing a guest really takes their access away @sharing
   ...
-  48 passed (4.3s)
+  50 passed (4.2s)
 ```
 
-With `BUGGY=1`, exactly the 5 tests listed under "Planted bugs" fail and the other 43 pass.
+With `BUGGY=1`, exactly the 5 tests listed under "Planted bugs" fail and the other 45 pass.
 
 ## Folder map
 
@@ -120,7 +120,7 @@ To try the API by hand: `npm start` (port 3000), then `POST /api/login` with `{"
 | Add a workspace member | yes | yes | no (403) | no (403) |
 | Remove a workspace member | yes | yes | no (403) | no (403) |
 
-Also: guests can read the docs that were shared with them. Nobody can remove the Owner (403). A doc a guest can't see answers 404, not 403, so guests can't probe which docs exist. A missing or unknown token gets 401.
+Also: guests can read the docs that were shared with them. Nobody can remove the Owner, not even the Owner (403). A doc a guest can't see answers exactly like a doc that doesn't exist (404 when they open, edit or delete it), so guests can't probe which docs exist. A missing or unknown token gets 401.
 
 `tests/permission-matrix.spec.js` has the same 9 rows as data and makes one test per role per row. Every cell of the table is tested: 9 rows x 4 roles, minus the one empty cell (guests can't create docs, so they never have one of their own) = 35 tests. A new row adds four more.
 
@@ -131,10 +131,10 @@ Each of these tests checks two things: the status code, and whether the action r
 | Spec | Tag | Tests | What it covers |
 |---|---|---|---|
 | permission-matrix.spec.js | @docs, @sharing, @members | 35 | every cell of the permission matrix: the status code and the effect |
-| auth.spec.js | @auth | 3 | login for every role, bad login (400, 401), missing or bad token (401) |
+| auth.spec.js | @auth | 4 | login for every role, email in capitals or with spaces, bad login (400, 401), missing or bad token (401) |
 | docs.spec.js | @docs | 3 | create-read-edit-delete flow, bad input (400), unknown id (404) |
-| sharing.spec.js | @sharing | 4 | guest read-only access, hidden docs (404), removing access, who can share |
-| members.spec.js | @members | 3 | a removed member loses access at once, the Owner can't be removed, bad input (400, 409) |
+| sharing.spec.js | @sharing | 5 | guest read-only access, hidden docs answer like missing ones, removing access, who can share |
+| members.spec.js | @members | 3 | a removed member loses access at once, nobody can remove the Owner, bad input (400, 409) |
 
 Each test creates its own data and deletes it afterwards, even when it fails (the `cleanup` fixture in `tests/fixtures.js`). That's why the tests can run in parallel and in any order.
 

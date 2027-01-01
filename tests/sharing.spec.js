@@ -31,6 +31,27 @@ test.describe('sharing with guests', { tag: '@sharing' }, () => {
     expect((await guest.get(`/api/docs/${privateDoc.id}`)).status()).toBe(404);
   });
 
+  test('to a Guest, a hidden doc answers exactly like a missing one', async ({ loginAs, newDoc }) => {
+    const guest = await loginAs('Guest');
+    const hidden = await newDoc('Member');
+    const requests = {
+      read: (id) => guest.get(`/api/docs/${id}`),
+      edit: (id) => guest.patch(`/api/docs/${id}`, { data: { title: 'Hello' } }),
+      delete: (id) => guest.delete(`/api/docs/${id}`),
+      share: (id) => guest.post(`/api/docs/${id}/share`, { data: { userId: USERS.Guest.id } }),
+      'remove access': (id) => guest.delete(`/api/docs/${id}/share/${USERS.Guest.id}`),
+    };
+    for (const [name, send] of Object.entries(requests)) {
+      await test.step(name, async () => {
+        const hiddenRes = await send(hidden.id);
+        const missingRes = await send('no-such-doc');
+        // Any difference, in the status or in the text, would tell the guest that the hidden doc exists.
+        expect.soft(hiddenRes.status()).toBe(missingRes.status());
+        expect.soft(await hiddenRes.text()).toBe(await missingRes.text());
+      });
+    }
+  });
+
   test('removing a guest really takes their access away', async ({ loginAs, newDoc }) => {
     const member = await loginAs('Member');
     const guest = await loginAs('Guest');
