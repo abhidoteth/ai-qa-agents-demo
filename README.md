@@ -40,7 +40,8 @@ With `BUGGY=1`, exactly the 2 planted-bug tests fail and the other 23 pass.
 app/                 tiny Express API with in-memory data (auth, docs, sharing, members)
 tests/               Playwright API tests + fixtures.js (loginAs, newDoc, cleanup)
 scripts/             affected-tags.js: changed files -> test tags
-.github/workflows/   pr-checks.yml (affected tests per PR), nightly.yml (full suite + BUGGY=1 run)
+                     check-planted-bugs.js: do the tests still catch both planted bugs?
+.github/workflows/   pr-checks.yml (affected tests per PR), nightly.yml (full suite + planted-bug check)
 .claude/agents/      qa-tester, pr-checker, bug-writer prompts
 ```
 
@@ -78,12 +79,18 @@ All data is fake: no real users, no credentials, no outside services.
   playwright-report/     HTML report  -->  a human checks every failure before a bug is filed
 
   CI   .github/workflows/pr-checks.yml   every PR: only the affected tests, report uploaded
-       .github/workflows/nightly.yml     every night: full suite, plus a BUGGY=1 run that must fail
+       .github/workflows/nightly.yml     every night: full suite, plus the planted-bug check
 ```
 
 ## More ways to run it
 
-With the planted bugs switched on (2 tests should fail):
+Check that the tests still catch both planted bugs (see "Planted bugs" below):
+
+```bash
+npm run test:planted
+```
+
+Or switch the bugs on and look at the 2 failing tests yourself:
 
 ```bash
 BUGGY=1 npm test                                  # macOS, Linux, Git Bash
@@ -134,7 +141,9 @@ Each test creates its own data and deletes it afterwards, even when it fails (th
 | 1 | A Member can delete another member's doc | `app/routes/docs.js` | "Member cannot delete another member's doc (403)" |
 | 2 | Removing a guest's access answers 204, but the guest can still open the doc | `app/routes/sharing.js` | "removing a guest really takes their access away" |
 
-Bug 2 is the kind a status-code-only test misses: the API says "done", so the test has to check the effect too. The nightly workflow runs the suite with `BUGGY=1` to prove both bugs are still caught.
+Bug 2 is the kind a status-code-only test misses: the API says "done", so the test has to check the effect too.
+
+`npm run test:planted` runs the suite with `BUGGY=1` and passes only if exactly the tests in this table fail and all the others pass. If a planted bug slips through, another test breaks or the app doesn't start, it exits with code 1. The nightly workflow runs the same command, so the nightly run turns red.
 
 ## Targeted runs
 

@@ -32,16 +32,12 @@ jobs:
           retention-days: 14
 
   planted-bugs:
-    name: Planted bugs (expected to fail)
-    # BUGGY=1 turns on two known bugs in the app (README "Planted bugs").
-    # This job SHOULD fail: a red result proves the tests catch real regressions.
-    # continue-on-error stops that expected failure from failing the whole nightly run.
-    # If this job ever passes, the tests stopped catching the bugs. Look into it.
+    name: Planted bugs are caught
+    # Runs the same tests with two known bugs switched on in the app (README "Planted bugs").
+    # The script passes only if exactly the expected tests fail. If a planted bug slips through,
+    # or anything else breaks, this job goes red and so does the whole nightly run.
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    continue-on-error: true
-    env:
-      BUGGY: '1'
     steps:
       - uses: actions/checkout@v7
         with:
@@ -51,7 +47,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm test
+      - run: npm run test:planted
       - name: Upload HTML report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
