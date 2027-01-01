@@ -122,6 +122,8 @@ Also: nobody can remove the Owner (403). A doc a guest can't see answers 404, no
 
 `tests/permission-matrix.spec.js` turns three of these rows into data: one test per role per row, 12 in total. Adding a row to that table adds four tests.
 
+Each of these tests checks two things: the status code, and whether the action really happened (read back from the API afterwards). So "403, but the doc is deleted anyway" fails, and so does "201, but never saved".
+
 ## Tests
 
 | Spec | Tag | Tests | What it covers |
